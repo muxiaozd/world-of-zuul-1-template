@@ -1,0 +1,100 @@
+# World of Zuul 软件工程实践一
+
+## 1. 样例工程结构
+
+基准版本为 `9c68839`。六个类都位于 `cn.edu.whut.sept.zuul` 包中。程序从控制台读取命令，每轮执行一条，直到玩家单独输入 `quit`。
+
+### 1.1 UML 类图
+
+下图保留与命令处理和房间移动相关的成员。实线表示对象持有的引用，虚线表示创建或临时使用。图中的组合关系表示对象由所属类创建并持有。
+
+```mermaid
+classDiagram
+    class Main {
+        +main(String[] args)$ void
+    }
+    class Game {
+        -Parser parser
+        -Room currentRoom
+        -createRooms() void
+        +play() void
+        -processCommand(Command command) boolean
+        -goRoom(Command command) void
+        -quit(Command command) boolean
+    }
+    class Parser {
+        -CommandWords commands
+        -Scanner reader
+        +getCommand() Command
+        +showCommands() void
+    }
+    class CommandWords {
+        -String[] validCommands$
+        +isCommand(String aString) boolean
+        +showAll() void
+    }
+    class Command {
+        -String commandWord
+        -String secondWord
+        +getCommandWord() String
+        +getSecondWord() String
+        +isUnknown() boolean
+        +hasSecondWord() boolean
+    }
+    class Room {
+        -String description
+        +setExit(String direction, Room neighbor) void
+        +getExit(String direction) Room
+        +getLongDescription() String
+    }
+    Main ..> Game : 创建并启动
+    Game *-- Parser : 读取输入
+    Parser *-- CommandWords : 校验命令词
+    Parser ..> Command : 创建
+    Game ..> Command : 处理
+    Game --> "1" Room : 当前位置
+    Room --> "0..*" Room : 按方向查找出口
+```
+
+### 1.2 从输入到移动
+
+以从校门口输入 `go south` 为例。
+
+1. `Main.main()` 创建 `Game`。构造期间，`createRooms()` 建立地图并把 `currentRoom` 指向校门口。随后 `play()` 启动循环。
+2. `Parser.getCommand()` 读取一行，取出前两个词。它向 `CommandWords` 查询 `go` 是否有效，再返回保存了 `go` 和 `south` 的 `Command` 对象。
+3. `Game.processCommand()` 根据第一个词调用 `goRoom()`。方向是否可用取决于当前房间，因此由 `currentRoom.getExit("south")` 查询。
+4. 校门口的南出口指向实验室。游戏更新 `currentRoom` 并输出实验室的描述和出口。如果查询返回 `null`，原位置保持不变。两种情况下游戏都会继续读取输入。
+
+### 1.3 地图与出口
+
+每个房间用 `HashMap<String, Room>` 保存方向与目标房间的对应关系。`setExit()` 只写入一个方向。下面四条双向通路由八次调用建立，返回路线需要单独设置。
+
+| 起点 | 去程 | 终点 | 回程 |
+| --- | --- | --- | --- |
+| 校门口 outside | east | 阶梯教室 theater | west |
+| 校门口 outside | west | 酒吧 pub | east |
+| 校门口 outside | south | 实验室 lab | north |
+| 实验室 lab | east | 办公室 office | west |
+
+## 2. 原版运行验证
+
+在 Windows 上用 JDK 13.0.1 编译全部六个源文件，运行入口为 `cn.edu.whut.sept.zuul.Main`。以下为同一次控制台会话的实测结果，按表中顺序输入，每个命令占一行。
+
+| 输入 | 观察结果 |
+| --- | --- |
+| `help` | 列出 `go`、`quit`、`help` |
+| `go` | 提示 `Go where?` |
+| `go north` | 提示 `There is no door!`，仍在校门口 |
+| `go south` → `go east` → `go west` → `go north` | 依次到达实验室、办公室、实验室、校门口 |
+| `GO east` | 命令无法识别，仍在校门口 |
+| `go west extra` → `go east` | 第三个词被忽略，进入酒吧后返回校门口 |
+| `go east` → `go west` | 进入阶梯教室后返回校门口 |
+| `quit now` → `quit` | 第一次提示 `Quit what?` 并继续等待，第二次正常退出 |
+
+这组检查覆盖了全部八个有向出口。后续测试应比较出口集合，因为散列表没有约定出口的显示顺序。
+
+## 3. 待改进的设计
+
+命令名称保存在 `CommandWords.validCommands` 中，执行逻辑则由 `Game.processCommand()` 的条件分支选择。如果只把 `look` 加进数组，帮助列表会列出它，解析器也会接受它，但输入后没有任何分支负责执行。这种不一致很难从帮助列表看出来。
+
+可将命令名称与处理方法注册到同一张表中，让命令识别、帮助列表和执行共用这张表。重构时先用原有三条命令验证行为，尤其要保留 `quit now` 继续游戏、`quit` 结束游戏的区别。再添加新命令，检查注册后能否同时被列出和执行。
