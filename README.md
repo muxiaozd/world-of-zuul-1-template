@@ -61,3 +61,16 @@
 1. 以UML图表示的样例工程软件结构；
 2. 在所有源代码文件中完成源代码标注和扩充，并通过git提交到代码库；；
 3. 每位同学在项目根目录下创建一个名称为REPORT.md的文件（与README.md文件同级），以markdown语法格式编写本实训任务的报告，主要包含样例工程的代码结构分析（可以用UML类图及文字进行说明），以及自己改进的功能实现说明；
+
+## 本地构建与测试
+
+在项目根目录执行以下命令。需要 JDK 11 或更高版本，并设置 JAVA_HOME。首次运行 Maven Wrapper 需要联网下载 Maven 和依赖。当前已在 Windows 和 JDK 13.0.1 上验证。
+
+~~~powershell
+.\mvnw.cmd clean package
+java -jar target/world-of-zuul-1.0-SNAPSHOT.jar
+~~~
+
+macOS 和 Linux 使用 `./mvnw clean package`。只运行测试时使用 `.\mvnw.cmd test` 或 `./mvnw test`。测试源码在 test 目录，运行结果位于 target/surefire-reports。
+
+启动后输入 `help` 查看命令。可从校门口依次输入 `go south`、`go east` 进入办公室，输入 `quit` 退出。
