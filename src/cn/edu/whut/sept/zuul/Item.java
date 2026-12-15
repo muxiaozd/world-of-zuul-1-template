@@ -1,5 +1,7 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.Collection;
+
 /**
  * 不可变物品，保存小写单词标识、描述和正整数重量。
  */
@@ -84,5 +86,34 @@ public final class Item
     public int getWeight()
     {
         return weight;
+    }
+
+    /**
+     * 生成包含标识、描述和重量的物品明细文本。
+     *
+     * @return 形如 {@code id - description (weight N)} 的文本
+     */
+    public String getDetails()
+    {
+        return id + " - " + description + " (weight " + weight + ")";
+    }
+
+    /**
+     * 计算物品集合的总重量，使用 long 避免求和溢出。
+     *
+     * @param items 待求和的物品集合
+     * @return 以 long 表示的总重量，空集合为 0
+     * @throws IllegalArgumentException 集合为空引用时抛出
+     */
+    public static long totalWeight(Collection<Item> items)
+    {
+        if (items == null) {
+            throw new IllegalArgumentException("items must not be null");
+        }
+        long total = 0;
+        for (Item item : items) {
+            total += item.getWeight();
+        }
+        return total;
     }
 }

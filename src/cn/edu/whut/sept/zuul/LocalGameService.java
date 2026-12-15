@@ -34,12 +34,16 @@ public class LocalGameService implements GameService
         }
         commands = new CommandWords();
         parser = new Parser(commands);
+        player = new Player("Player", createRooms(random));
+        ItemCommands itemCommands = new ItemCommands(player);
         commands.register("go", this::handleGo);
         commands.register("quit", this::handleQuit);
         commands.register("help", this::handleHelp);
         commands.register("back", this::handleBack);
         commands.register("look", this::handleLook);
-        player = new Player("Player", createRooms(random));
+        commands.register("take", itemCommands::take);
+        commands.register("drop", itemCommands::drop);
+        commands.register("items", itemCommands::items);
     }
 
     /**
@@ -205,7 +209,9 @@ public class LocalGameService implements GameService
         String message = "You are lost. You are alone. You wander\n"
                 + "around at the university.\n\n"
                 + "Your command words are:\n"
-                + commands.describeCommands();
+                + commands.describeCommands()
+                + "\n\n"
+                + ItemCommands.usageHint();
         return new CommandResult(message, false);
     }
 

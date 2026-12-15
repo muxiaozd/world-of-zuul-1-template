@@ -95,3 +95,25 @@ quit
 ### 传送室
 
 从校门依次输入 `go east`、`go north`，经过阶梯教室北侧的传送室。落点在校门、实验室、办公室和酒吧中随机选取。输入 `back` 返回阶梯教室，再输入一次回到校门。
+
+### 背包操作
+
+在实验室可以试着装满背包，再去办公室取钥匙。初始负重上限为 5，书重 2，电脑重 3，钥匙重 1。满载时第一次取钥匙会失败，放下书后就能拿到。
+
+~~~text
+go south
+take book
+take laptop
+items
+go east
+take key
+drop book
+take key
+items
+back
+back
+drop all
+look
+~~~
+
+`items` 分别显示地面和背包的物品与重量。`drop all` 会把全部随身物品放到当前房间。移动和回退不会撤销已经完成的物品转移。以上操作结束后，书留在办公室，电脑和钥匙在校门口。

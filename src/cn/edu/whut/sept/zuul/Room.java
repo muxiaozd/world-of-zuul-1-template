@@ -78,6 +78,16 @@ public class Room
     }
 
     /**
+     * 计算房间内全部物品的总重量。
+     *
+     * @return 以 long 表示的总重量，空房间为 0
+     */
+    public long getTotalWeight()
+    {
+        return Item.totalWeight(items.values());
+    }
+
+    /**
      * 设置一个单向出口。同一方向重复设置时覆盖原目标，反向出口需另行设置。
      *
      * @param direction 离开当前房间的方向
@@ -130,13 +140,7 @@ public class Room
         }
         StringBuilder descriptionBuilder = new StringBuilder("Items:");
         for (Item item : items.values()) {
-            descriptionBuilder.append("\n  ")
-                    .append(item.getId())
-                    .append(" - ")
-                    .append(item.getDescription())
-                    .append(" (weight ")
-                    .append(item.getWeight())
-                    .append(")");
+            descriptionBuilder.append("\n  ").append(item.getDetails());
         }
         return descriptionBuilder.toString();
     }

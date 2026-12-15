@@ -17,6 +17,8 @@ public class Player
     private Room currentRoom;
     /** 玩家移动前所在房间构成的历史栈，栈顶为最近一次出发点。 */
     private final Deque<Room> history;
+    /** 玩家独立拥有的背包。 */
+    private final Inventory inventory;
 
     /**
      * 创建位于指定房间的玩家。
@@ -36,6 +38,7 @@ public class Player
         this.name = name;
         this.currentRoom = currentRoom;
         this.history = new ArrayDeque<>();
+        this.inventory = new Inventory();
     }
 
     /**
@@ -105,5 +108,15 @@ public class Player
     public List<Room> getHistory()
     {
         return Collections.unmodifiableList(new ArrayList<>(history));
+    }
+
+    /**
+     * 获取玩家独立拥有的背包。
+     *
+     * @return 当前玩家的背包对象
+     */
+    public Inventory getInventory()
+    {
+        return inventory;
     }
 }
