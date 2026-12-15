@@ -166,4 +166,14 @@ public class Room
     {
         return exits.get(direction);
     }
+
+    /**
+     * 确定进入房间后实际抵达的位置。普通房间返回自身，传送房间可覆写为随机目的地。
+     *
+     * @return 实际抵达的房间，默认返回当前房间
+     */
+    public Room resolveArrival()
+    {
+        return this;
+    }
 }

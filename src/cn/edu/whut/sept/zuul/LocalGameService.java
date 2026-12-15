@@ -1,5 +1,8 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.Arrays;
+import java.util.Random;
+
 /**
  * 本地游戏服务，每个实例拥有独立的地图和当前位置。
  */
@@ -12,9 +15,23 @@ public class LocalGameService implements GameService
     /** 本局唯一的玩家，保存姓名、当前位置和访问历史。 */
     private final Player player;
 
-    /** 创建拥有独立地图、当前位置和命令注册表的本地游戏服务。 */
+    /** 创建拥有独立地图、当前位置和命令注册表的本地游戏服务，使用默认随机源。 */
     public LocalGameService()
     {
+        this(new Random());
+    }
+
+    /**
+     * 创建使用指定随机源的本地游戏服务。
+     *
+     * @param random 用于传送落点选择的非空随机源
+     * @throws IllegalArgumentException 随机源为空时抛出
+     */
+    public LocalGameService(Random random)
+    {
+        if (random == null) {
+            throw new IllegalArgumentException("random must not be null");
+        }
         commands = new CommandWords();
         parser = new Parser(commands);
         commands.register("go", this::handleGo);
@@ -22,7 +39,7 @@ public class LocalGameService implements GameService
         commands.register("help", this::handleHelp);
         commands.register("back", this::handleBack);
         commands.register("look", this::handleLook);
-        player = new Player("Player", createRooms());
+        player = new Player("Player", createRooms(random));
     }
 
     /**
@@ -38,19 +55,22 @@ public class LocalGameService implements GameService
     }
 
     /**
-     * 建立五个房间、设置双向通路和初始物品。
+     * 建立五个普通房间和传送房间、设置原有八条有向出口并添加传送出口和初始物品。
      *
+     * @param random 用于传送落点选择的非空随机源
      * @return 作为玩家起点的校门口房间
      */
-    private Room createRooms()
+    private Room createRooms(Random random)
     {
-        Room outside, theater, pub, lab, office;
+        Room outside, theater, pub, lab, office, portal;
 
         outside = new Room("outside the main entrance of the university");
         theater = new Room("in a lecture theater");
         pub = new Room("in the campus pub");
         lab = new Room("in a computing lab");
         office = new Room("in the computing admin office");
+        portal = new PortalRoom("in a mysterious portal chamber",
+                Arrays.asList(outside, lab, office, pub), random);
 
         // 出口是单向的，例如从教室返回校门还需要设置 west。
         outside.setExit("east", theater);
@@ -58,6 +78,7 @@ public class LocalGameService implements GameService
         outside.setExit("west", pub);
 
         theater.setExit("west", outside);
+        theater.setExit("north", portal);
 
         pub.setExit("east", outside);
 
@@ -111,10 +132,11 @@ public class LocalGameService implements GameService
     }
 
     /**
-     * 处理 {@code go} 命令，沿指定方向移动；未给出方向或出口不存在时保留当前位置。
+     * 处理 {@code go} 命令，沿指定方向移动；进入传送房间时立即随机传送到候选房间，
+     * 只记录一次移动并在结果中包含传送提示。未给出方向或出口不存在时保留当前位置。
      *
      * @param command 第二个词表示方向的移动命令
-     * @return 移动后的位置描述或错误提示
+     * @return 移动后的位置描述、带传送提示的落点描述或错误提示
      */
     CommandResult handleGo(Command command)
     {
@@ -129,9 +151,14 @@ public class LocalGameService implements GameService
             return new CommandResult("There is no door!", false);
         }
 
-        // 只有找到出口后才能记录出发点并更新位置。
-        player.moveTo(nextRoom);
-        return new CommandResult(player.getCurrentRoom().getLongDescription(), false);
+        // 先解析实际落点，使传送房间本身不进入当前位置和历史。
+        Room arrival = nextRoom.resolveArrival();
+        boolean teleported = arrival != nextRoom;
+        player.moveTo(arrival);
+        String prefix = teleported
+                ? "You are teleported by a mysterious portal!\n"
+                : "";
+        return new CommandResult(prefix + player.getCurrentRoom().getLongDescription(), false);
     }
 
     /**
