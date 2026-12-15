@@ -11,7 +11,7 @@ final class ItemCommands
 {
     /** 物品命令的用法提示。 */
     private static final String USAGE_HINT =
-            "Item commands: take <id>, drop <id>, drop all, items.";
+            "Item commands: take <id>, drop <id>, drop all, items, eat cookie.";
 
     /** 执行物品命令的当前玩家。 */
     private final Player player;
@@ -102,6 +102,39 @@ final class ItemCommands
         inventory.removeItem(id);
         room.addItem(item);
         return new CommandResult("You drop " + id + ".", false);
+    }
+
+    /**
+     * 处理 {@code eat} 命令，只允许食用背包中的魔法饼干。
+     * 缺少参数、标识不是 cookie、饼干仍在地上、未携带、重复食用或容量无法安全增加时
+     * 拒绝执行且不改变任何状态；成功后移除饼干、减少 1 点重量并提示新的负重上限。
+     *
+     * @param command 第二个词表示物品标识的食用命令
+     * @return 食用成功及新上限提示，或明确的错误提示
+     */
+    CommandResult eat(Command command)
+    {
+        if (!command.hasSecondWord()) {
+            return new CommandResult("Eat what? Usage: eat cookie", false);
+        }
+        String id = command.getSecondWord();
+        if (!Inventory.MAGIC_COOKIE_ID.equals(id)) {
+            return new CommandResult("You can only eat cookie.", false);
+        }
+        Inventory inventory = player.getInventory();
+        if (!inventory.contains(id)) {
+            if (player.getCurrentRoom().getItem(id) != null) {
+                return new CommandResult("You are not carrying the cookie. "
+                        + "It is on the ground here; take it before eating.", false);
+            }
+            return new CommandResult("You are not carrying a cookie to eat.", false);
+        }
+        if (!inventory.eatMagicCookie()) {
+            return new CommandResult(
+                    "The magic cookie cannot increase your weight limit any further.", false);
+        }
+        return new CommandResult("You eat the magic cookie. "
+                + "Your backpack weight limit is now " + inventory.getWeightLimit() + ".", false);
     }
 
     /**

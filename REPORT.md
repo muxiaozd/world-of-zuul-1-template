@@ -204,3 +204,28 @@ Player 持有独立的 Inventory。房间和背包都用物品标识查找对象
 | 再次走到办公室并 look | 0 / 5 | 书仍在办公室，钥匙未重新出现 |
 
 物品命令集中在 ItemCommands 中，统一注册到 CommandWords。新增 8 项测试，累计 46 项通过，覆盖上限、超重、批量冲突、无效输入、历史隔离和大重量求和。上表路线另用 JAR 验证。
+
+## 8. 魔法饼干与联合验证
+
+创建游戏时，只从阶梯教室、酒吧、实验室和办公室中随机选一个房间放入饼干。传送和饼干分别使用独立的随机源。这样测试能指定饼干所在房间，同时保持原先的传送顺序。
+
+`eat cookie` 只消耗背包里的饼干。地上的饼干要先拾取。Inventory 在移除饼干前检查是否持有以及上限能否安全增加。成功后，物品重量减少 1，负重上限增加 2。重复输入命令不会再次增加上限。新开一局时，负重上限重置为 5。
+
+~~~mermaid
+classDiagram
+    GameService <|.. LocalGameService
+    LocalGameService *-- Player
+    LocalGameService *-- CommandWords
+    CommandWords ..> ItemCommands : 绑定方法
+    ItemCommands --> Player
+    Player *-- Inventory
+    Inventory --> "0..*" Item : 携带
+    Player --> Room : 当前位置
+    Room --> "0..*" Item : 地面物品
+    Room <|-- PortalRoom
+    PortalRoom --> "1..*" Room : 候选落点
+~~~
+
+新增 7 项测试后，运行 Maven 构建，累计 53 项通过，无失败、错误或跳过。另用 JAR 独立启动 12 局，逐局遍历四个候选房间，每局只成功拾取一块饼干。食用后再次尝试均未增加上限。最终均能带走书、电脑和钥匙（总重 6，上限 7），回到校门放下全部物品后，地面总重为 6，背包重量为 0。
+
+本阶段验证范围为单机控制台。游戏退出后状态不保存，数据库存档、图形界面和局域网登录尚待实现。

@@ -11,11 +11,13 @@ public class Inventory
 {
     /** 默认负重上限。 */
     public static final long DEFAULT_WEIGHT_LIMIT = 5L;
+    /** 魔法饼干的物品标识。 */
+    public static final String MAGIC_COOKIE_ID = "cookie";
 
     /** 物品标识到物品的映射，保留放入顺序且标识不可重复。 */
     private final Map<String, Item> items;
-    /** 背包允许承载的最大总重量，使用 long 避免重量求和溢出。 */
-    private final long weightLimit;
+    /** 背包允许承载的最大总重量，食用魔法饼干后可永久增加，使用 long 避免重量求和溢出。 */
+    private long weightLimit;
 
     /** 创建负重上限为默认值 5 的空背包。 */
     public Inventory()
@@ -134,6 +136,25 @@ public class Inventory
     public Item removeItem(String id)
     {
         return items.remove(id);
+    }
+
+    /**
+     * 尝试食用背包中的魔法饼干。只有背包内存在饼干且增加容量不会溢出时，
+     * 才移除饼干并永久增加 2 点负重上限；任何失败都不消耗物品也不修改上限。
+     *
+     * @return 成功移除饼干并增加容量时返回 {@code true}，否则返回 {@code false}
+     */
+    public boolean eatMagicCookie()
+    {
+        if (!items.containsKey(MAGIC_COOKIE_ID)) {
+            return false;
+        }
+        if (weightLimit > Long.MAX_VALUE - 2L) {
+            return false;
+        }
+        items.remove(MAGIC_COOKIE_ID);
+        weightLimit += 2L;
+        return true;
     }
 
     /**
