@@ -98,3 +98,38 @@ classDiagram
 命令名称保存在 `CommandWords.validCommands` 中，执行逻辑则由 `Game.processCommand()` 的条件分支选择。如果只把 `look` 加进数组，帮助列表会列出它，解析器也会接受它，但输入后没有任何分支负责执行。这种不一致很难从帮助列表看出来。
 
 可将命令名称与处理方法注册到同一张表中，让命令识别、帮助列表和执行共用这张表。重构时先用原有三条命令验证行为，尤其要保留 `quit now` 继续游戏、`quit` 结束游戏的区别。再添加新命令，检查注册后能否同时被列出和执行。
+
+## 4. 命令分派重构
+
+### 4.1 行为基线
+
+在修改命令处理前，先用 14 项 JUnit 测试记录原版行为（提交 [c9db1b9](https://github.com/muxiaozd/world-of-zuul-1-template/commit/c9db1b9)）。其中 4 项检查命令词和参数，2 项检查单向出口与覆盖，8 项通过控制台脚本检查帮助、地图、错误输入和退出。原版的八个有向出口由同一项测试逐条验证。
+
+### 4.2 处理一行输入的过程
+
+原版的命令名称和处理逻辑分散在两个类中。改动后，每局游戏在自己的注册表中把命令名称关联到处理方法。解析器查询注册表，帮助命令读取同一组名称，执行时通过查表取得处理方法。
+
+~~~mermaid
+sequenceDiagram
+    participant UI as Game
+    participant S as LocalGameService
+    participant P as Parser
+    participant R as CommandWords
+    UI->>S: execute("go south")
+    S->>P: parse("go south")
+    P->>R: isCommand("go")
+    R-->>P: true
+    P-->>S: Command("go", "south")
+    S->>R: 查找 go 对应的处理方法
+    R-->>S: handleGo
+    S->>S: 检查南出口并更新位置
+    S-->>UI: CommandResult(位置描述, false)
+~~~
+
+Game 只负责控制台交互，GameService 约定如何提交动作和读取位置。LocalGameService 负责单机规则，返回的 CommandResult 携带显示文本和是否退出两个结果。这样可以直接向服务提交命令并断言状态，无需在每个测试中替换标准输入输出。
+
+### 4.3 检验扩展成本
+
+在测试里注册一个临时命令，验证它同时出现在帮助中，并能接收参数、返回结果。该命令只属于测试创建的实例。原有分派流程保持不变。其他测试分别检查空白分隔、位置隔离、错误方向、退出标记和输入流结束。
+
+重构后执行 Maven 打包，21 项测试全部通过。另用同一段导航、错误输入和退出脚本分别运行原版与重构后的程序，按行比较，28 行输出一致。

@@ -2,57 +2,51 @@ package cn.edu.whut.sept.zuul;
 
 import java.util.Scanner;
 
-/** 从标准输入按行读取命令，参数的含义由游戏决定。 */
+/** 将单行文本解析为命令，不访问控制台。 */
 public class Parser
 {
-    /** 用于识别首词的命令表。 */
-    private CommandWords commands;
-    /** 跨轮次复用的标准输入读取器。 */
-    private Scanner reader;
+    /** 用于识别首词的命令注册表。 */
+    private final CommandWords commands;
 
-    /** 绑定标准输入并初始化命令表。 */
-    public Parser()
+    /**
+     * 使用指定命令注册表创建解析器。
+     *
+     * @param commands 用于识别首词的命令注册表，不能为 {@code null}
+     */
+    public Parser(CommandWords commands)
     {
-        commands = new CommandWords();
-        reader = new Scanner(System.in);
+        if (commands == null) {
+            throw new IllegalArgumentException("commands must not be null");
+        }
+        this.commands = commands;
     }
 
     /**
-     * 读取一行，以空白分词，只取前两个词。空行和未知首词均产生未知命令。
+     * 解析单行文本，以空白分词并只取前两个词，保持大小写。空行和未知首词均产生未知命令。
      *
-     * @return 本轮命令，始终返回对象
-     * @throws java.util.NoSuchElementException 输入流中已没有下一行时抛出
+     * @param inputLine 单行输入文本，{@code null} 按空行处理
+     * @return 解析出的命令，始终返回对象
      */
-    public Command getCommand()
+    public Command parse(String inputLine)
     {
-        String inputLine;
         String word1 = null;
         String word2 = null;
-
-        System.out.print("> ");
-
-        inputLine = reader.nextLine();
-
-        // 在单独的一行中分词，避免缺少参数时读到下一条命令。
-        Scanner tokenizer = new Scanner(inputLine);
-        if(tokenizer.hasNext()) {
-            word1 = tokenizer.next();   
-            if(tokenizer.hasNext()) {
-                word2 = tokenizer.next();
+        String line = inputLine == null ? "" : inputLine;
+        Scanner tokenizer = new Scanner(line);
+        try {
+            if (tokenizer.hasNext()) {
+                word1 = tokenizer.next();
+                if (tokenizer.hasNext()) {
+                    word2 = tokenizer.next();
+                }
             }
+        } finally {
+            tokenizer.close();
         }
 
-        if(commands.isCommand(word1)) {
+        if (commands.isCommand(word1)) {
             return new Command(word1, word2);
         }
-        else {
-            return new Command(null, word2);
-        }
-    }
-
-    /** 显示解析器能够识别的全部命令词。 */
-    public void showCommands()
-    {
-        commands.showAll();
+        return new Command(null, word2);
     }
 }
