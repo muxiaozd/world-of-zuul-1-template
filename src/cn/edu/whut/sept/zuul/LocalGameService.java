@@ -9,8 +9,8 @@ public class LocalGameService implements GameService
     private final CommandWords commands;
     /** 将单行文本解析为命令的解析器。 */
     private final Parser parser;
-    /** 玩家当前所在的房间，初始位置为校门口。 */
-    private Room currentRoom;
+    /** 本局唯一的玩家，保存姓名、当前位置和访问历史。 */
+    private final Player player;
 
     /** 创建拥有独立地图、当前位置和命令注册表的本地游戏服务。 */
     public LocalGameService()
@@ -20,7 +20,9 @@ public class LocalGameService implements GameService
         commands.register("go", this::handleGo);
         commands.register("quit", this::handleQuit);
         commands.register("help", this::handleHelp);
-        createRooms();
+        commands.register("back", this::handleBack);
+        commands.register("look", this::handleLook);
+        player = new Player("Player", createRooms());
     }
 
     /**
@@ -35,8 +37,12 @@ public class LocalGameService implements GameService
         commands.register(name, handler);
     }
 
-    /** 建立五个房间，为每条双向通路分别设置去程与回程。 */
-    private void createRooms()
+    /**
+     * 建立五个房间、设置双向通路和初始物品。
+     *
+     * @return 作为玩家起点的校门口房间
+     */
+    private Room createRooms()
     {
         Room outside, theater, pub, lab, office;
 
@@ -60,7 +66,21 @@ public class LocalGameService implements GameService
 
         office.setExit("west", lab);
 
-        currentRoom = outside;
+        lab.addItem(new Item("book", "a computing textbook", 2));
+        lab.addItem(new Item("laptop", "a portable computer", 3));
+        office.addItem(new Item("key", "a small brass key", 1));
+
+        return outside;
+    }
+
+    /**
+     * 获取本局唯一的玩家。
+     *
+     * @return 当前玩家对象
+     */
+    public Player getPlayer()
+    {
+        return player;
     }
 
     /**
@@ -87,7 +107,7 @@ public class LocalGameService implements GameService
     @Override
     public String getCurrentLocationDescription()
     {
-        return currentRoom.getLongDescription();
+        return player.getCurrentRoom().getLongDescription();
     }
 
     /**
@@ -103,15 +123,48 @@ public class LocalGameService implements GameService
         }
 
         String direction = command.getSecondWord();
-        Room nextRoom = currentRoom.getExit(direction);
+        Room nextRoom = player.getCurrentRoom().getExit(direction);
 
         if (nextRoom == null) {
             return new CommandResult("There is no door!", false);
         }
 
-        // 只有找到出口后才能更新位置。
-        currentRoom = nextRoom;
-        return new CommandResult(currentRoom.getLongDescription(), false);
+        // 只有找到出口后才能记录出发点并更新位置。
+        player.moveTo(nextRoom);
+        return new CommandResult(player.getCurrentRoom().getLongDescription(), false);
+    }
+
+    /**
+     * 处理无参 {@code look} 命令，列出当前房间信息、出口和全部物品。
+     *
+     * @param command 查看命令，附带参数时拒绝执行
+     * @return 当前房间完整描述，或参数错误提示
+     */
+    CommandResult handleLook(Command command)
+    {
+        if (command.hasSecondWord()) {
+            return new CommandResult("Look what?", false);
+        }
+        return new CommandResult(player.getCurrentRoom().getLongDescriptionWithItems(), false);
+    }
+
+    /**
+     * 处理无参 {@code back} 命令，从历史栈返回上一房间。
+     *
+     * @param command 回退命令，附带参数时拒绝执行
+     * @return 回退后的房间描述、无历史提示或参数错误提示
+     */
+    CommandResult handleBack(Command command)
+    {
+        if (command.hasSecondWord()) {
+            return new CommandResult("Back what?", false);
+        }
+        if (!player.hasHistory()) {
+            return new CommandResult(
+                    "You are at the start. There is nowhere to go back to.", false);
+        }
+        player.back();
+        return new CommandResult(player.getCurrentRoom().getLongDescription(), false);
     }
 
     /**

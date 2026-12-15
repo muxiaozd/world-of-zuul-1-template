@@ -74,3 +74,20 @@ java -jar target/world-of-zuul-1.0-SNAPSHOT.jar
 macOS 和 Linux 使用 `./mvnw clean package`。只运行测试时使用 `.\mvnw.cmd test` 或 `./mvnw test`。测试源码在 test 目录，运行结果位于 target/surefire-reports。
 
 启动后输入 `help` 查看命令。可从校门口依次输入 `go south`、`go east` 进入办公室，输入 `quit` 退出。
+
+### 探索示例
+
+依次输入以下命令。第一次查看可以看到实验室里的书和电脑，第二次查看可以看到办公室的钥匙。最后三次回退依次返回实验室、校门，随后提示历史为空。
+
+~~~text
+go south
+look
+go east
+look
+back
+back
+back
+quit
+~~~
+
+[实践报告与测试记录](REPORT.md) 包含原版类图、命令分派的改进和回退路径示例。

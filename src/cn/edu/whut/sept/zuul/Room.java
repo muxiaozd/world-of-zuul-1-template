@@ -1,7 +1,10 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.Collections;
 import java.util.Set;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /** 地图上的一个地点，每个出口按方向指向另一个房间。 */
 public class Room
@@ -10,6 +13,8 @@ public class Room
     private String description;
     /** 从方向名到目标房间的单向映射。 */
     private HashMap<String, Room> exits;
+    /** 按标识保存房间内物品的映射，保留放入顺序且标识不可覆盖。 */
+    private final Map<String, Item> items;
 
     /**
      * 创建尚未设置出口的房间。
@@ -20,6 +25,56 @@ public class Room
     {
         this.description = description;
         exits = new HashMap<>();
+        items = new LinkedHashMap<>();
+    }
+
+    /**
+     * 向房间放入一件物品，已有相同标识时拒绝覆盖。
+     *
+     * @param item 要放入的物品
+     * @throws IllegalArgumentException 物品为空或标识已存在时抛出
+     */
+    public void addItem(Item item)
+    {
+        if (item == null) {
+            throw new IllegalArgumentException("item must not be null");
+        }
+        if (items.containsKey(item.getId())) {
+            throw new IllegalArgumentException("item id already exists: " + item.getId());
+        }
+        items.put(item.getId(), item);
+    }
+
+    /**
+     * 按标识查询房间内的物品。
+     *
+     * @param id 物品标识
+     * @return 对应物品，不存在时返回 {@code null}
+     */
+    public Item getItem(String id)
+    {
+        return items.get(id);
+    }
+
+    /**
+     * 按标识移出房间内的物品，供后续物品转移使用。
+     *
+     * @param id 物品标识
+     * @return 被移出的物品，不存在时返回 {@code null}
+     */
+    public Item removeItem(String id)
+    {
+        return items.remove(id);
+    }
+
+    /**
+     * 获取房间内物品的只读视图。
+     *
+     * @return 标识到物品的不可修改映射
+     */
+    public Map<String, Item> getItems()
+    {
+        return Collections.unmodifiableMap(items);
     }
 
     /**
@@ -54,6 +109,39 @@ public class Room
     }
 
     /**
+     * 生成包含房间信息、出口和全部物品详情的查看描述。
+     *
+     * @return 当前房间、出口以及物品标识、描述和重量信息
+     */
+    public String getLongDescriptionWithItems()
+    {
+        return getLongDescription() + "\n" + getItemString();
+    }
+
+    /**
+     * 列出房间内所有物品的标识、描述和重量，空房给出明确提示。
+     *
+     * @return 物品列表或空房提示文本
+     */
+    private String getItemString()
+    {
+        if (items.isEmpty()) {
+            return "There are no items in this room.";
+        }
+        StringBuilder descriptionBuilder = new StringBuilder("Items:");
+        for (Item item : items.values()) {
+            descriptionBuilder.append("\n  ")
+                    .append(item.getId())
+                    .append(" - ")
+                    .append(item.getDescription())
+                    .append(" (weight ")
+                    .append(item.getWeight())
+                    .append(")");
+        }
+        return descriptionBuilder.toString();
+    }
+
+    /**
      * 列出可用方向，顺序由散列表的迭代次序决定。
      *
      * @return 以 {@code Exits:} 开头的出口信息
@@ -79,5 +167,3 @@ public class Room
         return exits.get(direction);
     }
 }
-
-
