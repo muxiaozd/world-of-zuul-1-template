@@ -1,13 +1,14 @@
 package cn.edu.whut.sept.zuul;
 
-import java.util.Arrays;
 import java.util.Random;
 
 /**
- * 本地游戏服务，每个实例拥有独立的地图和当前位置。
+ * 本地游戏服务，每个实例拥有独立的世界、当前位置和命令注册表。
  */
 public class LocalGameService implements GameService
 {
+    /** 本实例使用的世界数据。 */
+    private final World world;
     /** 本实例使用的命令注册表。 */
     private final CommandWords commands;
     /** 将单行文本解析为命令的解析器。 */
@@ -15,7 +16,7 @@ public class LocalGameService implements GameService
     /** 本局唯一的玩家，保存姓名、当前位置和访问历史。 */
     private final Player player;
 
-    /** 创建拥有独立地图、当前位置和命令注册表的本地游戏服务，使用默认随机源。 */
+    /** 创建拥有独立世界、当前位置和命令注册表的本地游戏服务，使用默认随机源。 */
     public LocalGameService()
     {
         this(new Random(), new Random());
@@ -25,7 +26,7 @@ public class LocalGameService implements GameService
      * 创建使用指定随机源的本地游戏服务。
      *
      * @param portalRandom 用于传送落点选择的非空随机源
-     * @throws IllegalArgumentException 随机源为空时抛出
+     * @throws IllegalArgumentException 随机源为空或世界配置不合法时抛出
      */
     public LocalGameService(Random portalRandom)
     {
@@ -37,7 +38,7 @@ public class LocalGameService implements GameService
      *
      * @param portalRandom 用于传送落点选择的非空随机源
      * @param cookieRandom 用于魔法饼干初始位置选择的非空随机源
-     * @throws IllegalArgumentException 任一随机源为空时抛出
+     * @throws IllegalArgumentException 任一随机源为空或世界配置不合法时抛出
      */
     public LocalGameService(Random portalRandom, Random cookieRandom)
     {
@@ -47,9 +48,10 @@ public class LocalGameService implements GameService
         if (cookieRandom == null) {
             throw new IllegalArgumentException("cookieRandom must not be null");
         }
+        world = WorldLoader.load(portalRandom, cookieRandom);
         commands = new CommandWords();
         parser = new Parser(commands);
-        player = new Player("Player", createRooms(portalRandom, cookieRandom));
+        player = new Player("Player", world.getStartRoom());
         ItemCommands itemCommands = new ItemCommands(player);
         commands.register("go", this::handleGo);
         commands.register("quit", this::handleQuit);
@@ -63,6 +65,16 @@ public class LocalGameService implements GameService
     }
 
     /**
+     * 获取本实例持有的世界数据，供包内存档逻辑读取和恢复地图状态。
+     *
+     * @return 当前世界实例
+     */
+    World getWorld()
+    {
+        return world;
+    }
+
+    /**
      * 向本实例的命令注册表注册扩展命令。
      *
      * @param name 区分大小写且不含空白的命令词
@@ -72,68 +84,6 @@ public class LocalGameService implements GameService
     void registerCommand(String name, CommandWords.CommandHandler handler)
     {
         commands.register(name, handler);
-    }
-
-    /**
-     * 建立五个普通房间和传送房间、设置原有八条有向出口并添加传送出口和初始物品，
-     * 同时按饼干随机源把唯一一块魔法饼干放入四个普通房间之一。
-     *
-     * @param portalRandom 用于传送落点选择的非空随机源
-     * @param cookieRandom 用于魔法饼干位置选择的非空随机源
-     * @return 作为玩家起点的校门口房间
-     */
-    private Room createRooms(Random portalRandom, Random cookieRandom)
-    {
-        Room outside, theater, pub, lab, office, portal;
-
-        outside = new Room("outside the main entrance of the university");
-        theater = new Room("in a lecture theater");
-        pub = new Room("in the campus pub");
-        lab = new Room("in a computing lab");
-        office = new Room("in the computing admin office");
-        portal = new PortalRoom("in a mysterious portal chamber",
-                Arrays.asList(outside, lab, office, pub), portalRandom);
-
-        // 出口是单向的，例如从教室返回校门还需要设置 west。
-        outside.setExit("east", theater);
-        outside.setExit("south", lab);
-        outside.setExit("west", pub);
-
-        theater.setExit("west", outside);
-        theater.setExit("north", portal);
-
-        pub.setExit("east", outside);
-
-        lab.setExit("north", outside);
-        lab.setExit("east", office);
-
-        office.setExit("west", lab);
-
-        lab.addItem(new Item("book", "a computing textbook", 2));
-        lab.addItem(new Item("laptop", "a portable computer", 3));
-        office.addItem(new Item("key", "a small brass key", 1));
-        placeMagicCookie(cookieRandom, theater, pub, lab, office);
-
-        return outside;
-    }
-
-    /**
-     * 等概率把唯一一块魔法饼干放入四个候选普通房间之一，起点房间不参与抽取。
-     *
-     * @param cookieRandom 用于选择房间下标的非空随机源
-     * @param rooms 按固定顺序排列的四个候选普通房间
-     * @throws IllegalArgumentException 随机源或候选房间为空时抛出
-     */
-    private static void placeMagicCookie(Random cookieRandom, Room... rooms)
-    {
-        if (cookieRandom == null) {
-            throw new IllegalArgumentException("cookieRandom must not be null");
-        }
-        if (rooms == null || rooms.length == 0) {
-            throw new IllegalArgumentException("rooms must not be empty");
-        }
-        Room target = rooms[cookieRandom.nextInt(rooms.length)];
-        target.addItem(new Item(Inventory.MAGIC_COOKIE_ID, "a magic cookie", 1));
     }
 
     /**

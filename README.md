@@ -123,3 +123,13 @@ look
 每局在阶梯教室、酒吧、实验室、办公室中的一处随机放置一块饼干。用 `look` 找到它，先 `take cookie`，再 `eat cookie`。饼干重 1，吃掉后本局负重上限从 5 增至 7。满载时可以先放下一件物品，吃完再取回。
 
 想检验效果，可以先空手寻找饼干。依次从校门往东、往西、往南探索，每条路查完后用 `back` 返回。沿南路到达实验室后记得向东查看办公室。吃完饼干就能同时带上书、电脑和钥匙，输入 `items` 应看到总重 6、上限 7。
+
+### 更换地图内容
+
+修改 [resources/world.json](resources/world.json)，再运行 `./mvnw clean package`（Windows 使用 `.\mvnw.cmd clean package`）。配置打包在 JAR 内，启动时不依赖项目目录。
+
+- `start` 是起点编号。`rooms` 中每个房间有独立的 `id` 和展示用的 `description`。
+- `exits` 是方向到目标编号的单向映射。需要原路返回时，在目标房间显式配置反向出口。
+- `items` 列出初始物品，标识使用全局唯一的小写英文单词，保留 `all` 给批量丢弃，重量为正整数。
+- `portal.destinations` 和 `cookie.candidates` 按数组顺序列出传送落点和饼干生成点。两者都只能指向普通房间。
+- 改动房间编号、地图结构或物品规则时更新 `version`，便于识别不兼容的存档。

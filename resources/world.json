@@ -1,0 +1,82 @@
+{
+  "version": "1",
+  "start": "outside",
+  "cookie": {
+    "id": "cookie",
+    "description": "a magic cookie",
+    "weight": 1,
+    "candidates": ["theater", "pub", "lab", "office"]
+  },
+  "rooms": [
+    {
+      "id": "outside",
+      "description": "outside the main entrance of the university",
+      "exits": {
+        "east": "theater",
+        "south": "lab",
+        "west": "pub"
+      },
+      "items": []
+    },
+    {
+      "id": "theater",
+      "description": "in a lecture theater",
+      "exits": {
+        "west": "outside",
+        "north": "portal"
+      },
+      "items": []
+    },
+    {
+      "id": "pub",
+      "description": "in the campus pub",
+      "exits": {
+        "east": "outside"
+      },
+      "items": []
+    },
+    {
+      "id": "lab",
+      "description": "in a computing lab",
+      "exits": {
+        "north": "outside",
+        "east": "office"
+      },
+      "items": [
+        {
+          "id": "book",
+          "description": "a computing textbook",
+          "weight": 2
+        },
+        {
+          "id": "laptop",
+          "description": "a portable computer",
+          "weight": 3
+        }
+      ]
+    },
+    {
+      "id": "office",
+      "description": "in the computing admin office",
+      "exits": {
+        "west": "lab"
+      },
+      "items": [
+        {
+          "id": "key",
+          "description": "a small brass key",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "portal",
+      "description": "in a mysterious portal chamber",
+      "exits": {},
+      "items": [],
+      "portal": {
+        "destinations": ["outside", "lab", "office", "pub"]
+      }
+    }
+  ]
+}
