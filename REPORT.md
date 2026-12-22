@@ -293,4 +293,54 @@ classDiagram
 - 读取另一份初始存档，背包为空，上限为 5。输入多余参数时不会误覆盖原档。省略槽名保存，退出再读档后仍在阶梯教室。
 - 逐次修改临时库中的版本和设置字段，三次异常读档均被拒绝。玩家仍在酒吧，详细显示保持关闭，回退可以到达校门。
 
-当前完成的是单机存档。图形界面和局域网多人登录分别对应课程扩充项 7 和 6，尚未纳入这一轮验证。
+本节仅验证单机存档。图形版的读写操作和字号设置见第 11 节。
+
+## 11. 单机图形界面
+
+### 让两种入口共用游戏规则
+
+图形版通过 `--gui` 启动，原有命令行入口仍可用。手册左页给出当前位置、场景图、文字描述和方向按钮。右页的地图和清单随玩家操作更新。游戏开始时就能移动，也可以直接读档。
+
+![实验室中的物品与负重](docs/handbook-lab.png)
+
+以点击地图上的计算实验室为例，手册先从当前位置的出口中查到方向 `south`，再将 `go south` 交给 LocalGameService。回退历史由 Player 维护。地图绘制只读取出口，不会触发传送或改变随机数序列。
+
+~~~mermaid
+classDiagram
+    Main ..> Game : 命令行
+    Main ..> AdventureBook : 图形版
+    Game --> GameService
+    GameService <|.. LocalGameService
+    BookCanvas <|-- AdventureBook
+    AdventureBook --> LocalGameService : 执行动作
+    LocalGameService ..> JournalPage : 复制可见状态
+    AdventureBook --> JournalPage : 读取状态
+    AdventureBook --> BookPainting
+    AdventureBook ..> JournalMenu
+    BookPainting --> CampusMap
+    BookPainting --> JournalArt
+    CampusMap --> JournalArt
+~~~
+
+### 界面和存档
+
+- JournalPage 按房间编号保存实际出口，复制当前地面、背包、负重和回退信息。读档替换玩家后重新生成页面，避免继续显示旧玩家的物品。
+- 书页按设计尺寸等比缩放。按钮使用 Swing 的键盘焦点和动作监听，绘制与布局采用同一套坐标。六处校园地标在图上的排布和中文图注按当前地图设计，扩建地图时还需补充插图、坐标与图注。
+- 读写 SQLite 由 SwingWorker 执行。等待期间锁定操作，完成后在事件分派线程刷新界面。保存和读档成功由 CommandResult 的同步标记确认。覆盖已有槽、放弃未保存进度之前均有确认框。
+- 进度 JSON 新增可选布尔字段 `largePrint`。旧存档中没有这一字段时使用标准字号。图形版的移动提示与命令行的 `detail` 共用同一个设置。
+
+### 验证记录
+
+[页面测试](test/cn/edu/whut/sept/zuul/JournalPageTest.java)覆盖地标、回退、只读数据隔离和读档刷新。[控件测试](test/cn/edu/whut/sept/zuul/AdventureBookTest.java)在 Swing 事件分派线程触发真实按钮，检查传送与回退、超重拒绝、食用饼干、批量放下、字号兼容，并在 880、1280 和 1600 三种宽度检查组件边界和点击位置。
+
+在 Windows、JDK 13.0.1 下运行 Maven 构建，累计 81 项测试通过，无失败、错误或跳过。Javadoc 检查通过。另在临时数据库中启动打包后的图形程序，验证了以下操作。
+
+| 操作 | 实际结果 |
+| --- | --- |
+| 空库读档、输入非法槽名 | 显示说明，仍可返回或更正名称 |
+| 保存后放下物品，取消覆盖，再取消读档 | 当前局保持放下后的状态 |
+| 确认读档，打开背包 | 电脑和钥匙恢复，回退可返回实验室和校门 |
+| 从教室进入传送室后回退 | 返回教室，仍可再次进入传送室 |
+| 取消退出，再确认新旅程 | 取消后可继续操作，开启新旅程后回到校门 |
+
+本节覆盖单机游戏。局域网登录、同房玩家显示与共享物品仍需在多人阶段验证。
