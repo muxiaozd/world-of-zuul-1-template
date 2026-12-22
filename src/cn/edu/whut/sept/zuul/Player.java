@@ -18,7 +18,7 @@ public class Player
     /** 玩家移动前所在房间构成的历史栈，栈顶为最近一次出发点。 */
     private final Deque<Room> history;
     /** 玩家独立拥有的背包。 */
-    private final Inventory inventory;
+    private Inventory inventory;
 
     /**
      * 创建位于指定房间的玩家。
@@ -118,5 +118,32 @@ public class Player
     public Inventory getInventory()
     {
         return inventory;
+    }
+
+    /**
+     * 使用校验后的历史房间和背包替换当前历史与背包，用于读档时重建玩家状态。
+     *
+     * @param historyRooms 从栈顶到栈底排列的历史房间列表
+     * @param restoredInventory 已按存档重建的背包
+     * @throws IllegalArgumentException 参数为空或历史列表包含空元素时抛出
+     */
+    void restoreState(List<Room> historyRooms, Inventory restoredInventory)
+    {
+        if (historyRooms == null) {
+            throw new IllegalArgumentException("historyRooms must not be null");
+        }
+        if (restoredInventory == null) {
+            throw new IllegalArgumentException("restoredInventory must not be null");
+        }
+        for (Room room : historyRooms) {
+            if (room == null) {
+                throw new IllegalArgumentException("history room must not be null");
+            }
+        }
+        history.clear();
+        for (int index = historyRooms.size() - 1; index >= 0; index--) {
+            history.push(historyRooms.get(index));
+        }
+        inventory = restoredInventory;
     }
 }

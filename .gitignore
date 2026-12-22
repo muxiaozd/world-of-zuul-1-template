@@ -6,3 +6,9 @@
 *.iml
 .DS_Store
 /target/
+
+# 本地进度及 SQLite 日志
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
