@@ -1,0 +1,22 @@
+name: 功能扩充
+description: 描述玩家需求、影响模块与可验证的预期效果
+labels: ["feature"]
+body:
+  - type: textarea
+    id: feature-1
+    attributes:
+      label: 使用场景
+    validations:
+      required: true
+  - type: textarea
+    id: feature-2
+    attributes:
+      label: 涉及的状态和模块
+    validations:
+      required: true
+  - type: textarea
+    id: feature-3
+    attributes:
+      label: 验收条件
+    validations:
+      required: true

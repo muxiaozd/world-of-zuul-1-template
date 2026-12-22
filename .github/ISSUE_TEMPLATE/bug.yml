@@ -1,0 +1,28 @@
+name: 缺陷报告
+description: 记录可重复的问题及对应环境，请勿附口令与私人存档
+labels: ["bug"]
+body:
+  - type: textarea
+    id: bug-1
+    attributes:
+      label: 环境与版本
+    validations:
+      required: true
+  - type: textarea
+    id: bug-2
+    attributes:
+      label: 复现步骤
+    validations:
+      required: true
+  - type: textarea
+    id: bug-3
+    attributes:
+      label: 预期结果和实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: bug-4
+    attributes:
+      label: 回归验证方案
+    validations:
+      required: false

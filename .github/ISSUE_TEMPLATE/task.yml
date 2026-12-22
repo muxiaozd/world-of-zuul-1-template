@@ -1,0 +1,22 @@
+name: 工程任务
+description: 规划文档、测试、重构或交付检查
+labels: ["task"]
+body:
+  - type: textarea
+    id: task-1
+    attributes:
+      label: 任务目标
+    validations:
+      required: true
+  - type: textarea
+    id: task-2
+    attributes:
+      label: 修改范围与依赖
+    validations:
+      required: true
+  - type: textarea
+    id: task-3
+    attributes:
+      label: 验收步骤和证据
+    validations:
+      required: true
