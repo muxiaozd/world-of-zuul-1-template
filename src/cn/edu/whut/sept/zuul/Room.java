@@ -88,6 +88,16 @@ public class Room
     }
 
     /**
+     * 读取实际出口，供地图按世界配置绘制路线。
+     *
+     * @return 不允许增删出口的视图
+     */
+    Map<String, Room> getExits()
+    {
+        return Collections.unmodifiableMap(exits);
+    }
+
+    /**
      * 设置一个单向出口。同一方向重复设置时覆盖原目标，反向出口需另行设置。
      *
      * @param direction 离开当前房间的方向

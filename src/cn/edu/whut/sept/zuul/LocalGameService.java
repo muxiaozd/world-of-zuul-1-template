@@ -33,6 +33,27 @@ public class LocalGameService implements GameService
     /** 是否在 go 和 back 后自动显示物品详情。 */
     private boolean detailOn;
 
+    /**
+     * 复制当前局的可见信息，供手册刷新时使用。
+     *
+     * @return 与可变游戏对象分离的页面数据
+     */
+    JournalPage page()
+    {
+        return new JournalPage(world, player, detailOn);
+    }
+
+    /**
+     * 列出存档供图形界面选择。
+     *
+     * @return 已排序的存档名
+     * @throws SaveStore.SaveException 读取数据库失败
+     */
+    List<String> slots() throws SaveStore.SaveException
+    {
+        return saveStore.listSlots();
+    }
+
     /** 创建拥有独立世界、当前位置和命令注册表的本地游戏服务，使用默认随机源。 */
     public LocalGameService()
     {
@@ -324,7 +345,7 @@ public class LocalGameService implements GameService
             return new CommandResult("Cannot save game to slot '" + slot + "': "
                     + exception.getMessage(), false);
         }
-        return new CommandResult("Game saved to slot '" + slot + "'.", false);
+        return CommandResult.progress("Game saved to slot '" + slot + "'.");
     }
 
     /**
@@ -367,7 +388,7 @@ public class LocalGameService implements GameService
             player = restoredPlayer;
             itemCommands = new ItemCommands(restoredPlayer);
             detailOn = record.isDetailOn();
-            return new CommandResult("Game loaded from slot '" + slot + "'.", false);
+            return CommandResult.progress("Game loaded from slot '" + slot + "'.");
         } catch (SaveStore.SaveException exception) {
             return new CommandResult("Cannot load slot '" + slot + "': "
                     + exception.getMessage(), false);

@@ -9,6 +9,8 @@ public final class CommandResult
     private final String displayText;
     /** 是否应结束游戏循环。 */
     private final boolean quit;
+    /** 本次操作是否已成功将进度写入存档或从存档恢复。 */
+    private final boolean progressSynced;
 
     /**
      * 创建不可变的命令执行结果。
@@ -18,6 +20,34 @@ public final class CommandResult
      */
     public CommandResult(String displayText, boolean quit)
     {
+        this(displayText, quit, false);
+    }
+
+    /**
+     * 构造已完成进度同步的结果，界面无需解析控制台提示。
+     *
+     * @param text 提示文本
+     * @return 保存或读取成功的结果
+     */
+    static CommandResult progress(String text)
+    {
+        return new CommandResult(text, false, true);
+    }
+
+    /** @return 是否已成功完成保存或读档 */
+    boolean isProgressSynced()
+    {
+        return progressSynced;
+    }
+
+    /**
+     * @param displayText 提示文本
+     * @param quit 是否退出
+     * @param progressSynced 存档是否已与当前局同步
+     */
+    private CommandResult(String displayText, boolean quit, boolean progressSynced)
+    {
+        this.progressSynced = progressSynced;
         if (displayText == null) {
             throw new IllegalArgumentException("displayText must not be null");
         }
