@@ -1,14 +1,18 @@
 package cn.edu.whut.sept.zuul;
 
-/** 控制台程序入口。 */
+/** 文字版和图形版的共同程序入口。 */
 public class Main {
 
     /**
-     * 创建游戏并进入命令循环。
+     * 按启动参数选择图形手册或原有命令行。
      *
-     * @param args 启动参数，当前版本未使用
+     * @param args 使用 {@code --gui} 打开图形版，默认进入命令行
      */
     public static void main(String[] args) {
+        if (args.length == 1 && "--gui".equals(args[0])) {
+            AdventureBook.launch();
+            return;
+        }
         Game game = new Game();
         game.play();
     }

@@ -30,6 +30,8 @@ final class GameSnapshot
     private final List<String> history;
     /** 背包负重上限。 */
     private final long weightLimit;
+    /** 手册是否使用大号正文，旧存档默认为否。 */
+    final boolean largePrint;
     /** 背包内物品 ID 列表，保留原有顺序。 */
     private final List<String> backpack;
     /** 各房间稳定 ID 到房间内物品 ID 列表的映射，包含空房间。 */
@@ -42,16 +44,19 @@ final class GameSnapshot
      * @param currentRoomId 当前房间稳定 ID
      * @param history 历史房间 ID 列表
      * @param weightLimit 背包负重上限
+     * @param largePrint 大字模式
      * @param backpack 背包物品 ID 列表
      * @param roomItems 房间 ID 到物品 ID 列表的映射
      */
     private GameSnapshot(String name, String currentRoomId, List<String> history,
-            long weightLimit, List<String> backpack, Map<String, List<String>> roomItems)
+            long weightLimit, boolean largePrint, List<String> backpack,
+            Map<String, List<String>> roomItems)
     {
         this.name = name;
         this.currentRoomId = currentRoomId;
         this.history = Collections.unmodifiableList(new ArrayList<>(history));
         this.weightLimit = weightLimit;
+        this.largePrint = largePrint;
         this.backpack = Collections.unmodifiableList(new ArrayList<>(backpack));
         Map<String, List<String>> roomCopy = new LinkedHashMap<>();
         for (Map.Entry<String, List<String>> entry : roomItems.entrySet()) {
@@ -66,10 +71,11 @@ final class GameSnapshot
      *
      * @param world 当前世界
      * @param player 当前玩家
+     * @param largePrint 大字模式
      * @return 进度 JSON 文本
      * @throws IllegalArgumentException 参数为空、房间不属于世界或包含传送房间位置时抛出
      */
-    static String toJson(World world, Player player)
+    static String toJson(World world, Player player, boolean largePrint)
     {
         if (world == null) {
             throw new IllegalArgumentException("world must not be null");
@@ -88,6 +94,7 @@ final class GameSnapshot
 
         JsonObject root = new JsonObject();
         root.addProperty("name", player.getName());
+        root.addProperty("largePrint", largePrint);
         root.addProperty("currentRoom", currentRoomId);
 
         JsonArray historyArray = new JsonArray();
@@ -157,7 +164,12 @@ final class GameSnapshot
             long weightLimit = requireLong(root, "weightLimit");
             List<String> backpack = readStringArray(root, "backpack");
             Map<String, List<String>> rooms = readRooms(root);
-            return new GameSnapshot(name, currentRoomId, history, weightLimit, backpack, rooms);
+            JsonElement large = root.get("largePrint");
+            if (large != null && (!large.isJsonPrimitive() || !large.getAsJsonPrimitive().isBoolean())) {
+                throw invalid("largePrint must be a boolean");
+            }
+            return new GameSnapshot(name, currentRoomId, history, weightLimit,
+                    large != null && large.getAsBoolean(), backpack, rooms);
         } catch (IllegalArgumentException exception) {
             throw exception;
         } catch (RuntimeException exception) {

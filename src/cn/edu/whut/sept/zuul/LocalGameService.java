@@ -32,6 +32,20 @@ public class LocalGameService implements GameService
     private final Random portalRandom;
     /** 是否在 go 和 back 后自动显示物品详情。 */
     private boolean detailOn;
+    /** 随每个存档保留的阅读偏好。 */
+    private boolean largePrint;
+
+    /** @return 是否显示大号正文 */
+    boolean isLargePrint()
+    {
+        return largePrint;
+    }
+
+    /** @param enabled 是否使用大号正文 */
+    void setLargePrint(boolean enabled)
+    {
+        largePrint = enabled;
+    }
 
     /**
      * 复制当前局的可见信息，供手册刷新时使用。
@@ -334,7 +348,7 @@ public class LocalGameService implements GameService
         }
         String progressJson;
         try {
-            progressJson = GameSnapshot.toJson(world, player);
+            progressJson = GameSnapshot.toJson(world, player, largePrint);
         } catch (IllegalArgumentException exception) {
             return new CommandResult("Cannot save game to slot '" + slot + "': "
                     + exception.getMessage(), false);
@@ -388,6 +402,7 @@ public class LocalGameService implements GameService
             player = restoredPlayer;
             itemCommands = new ItemCommands(restoredPlayer);
             detailOn = record.isDetailOn();
+            largePrint = snapshot.largePrint;
             return CommandResult.progress("Game loaded from slot '" + slot + "'.");
         } catch (SaveStore.SaveException exception) {
             return new CommandResult("Cannot load slot '" + slot + "': "
