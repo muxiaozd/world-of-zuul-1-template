@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE module PUBLIC
+    "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+    "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!-- 同一组规则检查主代码和测试代码，发现违规即中断 verify。 -->
+<module name="Checker">
+  <property name="charset" value="UTF-8"/>
+  <property name="fileExtensions" value="java"/>
+
+  <!-- 同一组规则检查主代码和测试代码，发现违规即中断 verify。 -->
+  <module name="FileTabCharacter">
+    <property name="eachLine" value="true"/>
+  </module>
+
+  <module name="TreeWalker">
+    <!-- 同一组规则检查主代码和测试代码，发现违规即中断 verify。 -->
+    <module name="EqualsHashCode"/>
+    <!-- 同一组规则检查主代码和测试代码，发现违规即中断 verify。 -->
+    <module name="IllegalImport"/>
+    <!-- 同一组规则检查主代码和测试代码，发现违规即中断 verify。 -->
+    <module name="EmptyStatement"/>
+    <!-- 同一组规则检查主代码和测试代码，发现违规即中断 verify。 -->
+    <module name="FallThrough"/>
+    <!-- 同一组规则检查主代码和测试代码，发现违规即中断 verify。 -->
+    <module name="OneStatementPerLine"/>
+  </module>
+</module>
