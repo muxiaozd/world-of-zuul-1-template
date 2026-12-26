@@ -1,12 +1,12 @@
 # 版本与提交索引
 
-各阶段按个人仓库的实际提交日期排列。v0.1–v0.5 用于回顾功能变化，没有创建对应的发布标签。构建产物沿用 Maven 工程的 `1.0-SNAPSHOT` 名称。
+以下按提交日期从近到远排列。v0.1–v0.5 是回顾开发过程时使用的阶段编号，仓库没有创建对应的发布标签。打包后的 JAR 沿用 Maven 工程的 `1.0-SNAPSHOT` 版本号。
 
 ## 课程验收整理 · 2026-12-27
 
 - 在 [PR #14](https://github.com/muxiaozd/world-of-zuul-1-template/pull/14) 中合入 Maven 验证、JaCoCo、Checkstyle 与 GitHub Actions。桌面游戏逻辑和存档格式保持不变。
 - 补充[测试注释](https://github.com/muxiaozd/world-of-zuul-1-template/commit/e404183)、[过程记录](https://github.com/muxiaozd/world-of-zuul-1-template/commit/02eea12)、[需求追踪](docs/design/requirements.md)和[实测报告](docs/testing/test-report.md)。
-- 最终交付为单机版。多人和额外玩法已从计划中撤出。
+- 本次保留单机版，取消了多人联机和其他候选玩法。
 
 ## v0.5 · 2026-12-22 · 图形手册
 

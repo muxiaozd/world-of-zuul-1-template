@@ -2,13 +2,13 @@
 
 ## D01　错误的格式版本被误读
 
-**状态**　已修复并有回归用例。发现于 12 月 22 日的存档集成验证，修正包含在 [78976b9](https://github.com/muxiaozd/world-of-zuul-1-template/commit/78976b9)。该提交同时包含功能和修正，首版故障来自提交前的本地验证。
+12 月 22 日在本地测试存档时发现这个问题。提交 [78976b9](https://github.com/muxiaozd/world-of-zuul-1-template/commit/78976b9) 包含存档功能、修正和回归用例。以下步骤记录的是提交前的故障。
 
 1. 在临时目录启动一局，开启 `detail on`，进入办公室并保存为 `pack`。
 2. 只在测试数据库中执行 `UPDATE saves SET format_version = 4294967297 WHERE slot = 'pack'`。
-3. 新开一局，走到酒馆，保持物品提示关闭，执行 `load pack`。
+3. 新开一局，走到酒吧，保持物品提示关闭，执行 `load pack`。
 
-预期是拒绝异常版本并留在酒馆。首版读入后跳到了办公室，详细提示也被替换。JDBC 的 `getInt` 将原值截断为 1，恰好等于受支持的格式版本。
+程序本应拒绝这个版本，让玩家留在酒吧。实际却读入了办公室的存档，连物品提示也开启了。原因是 JDBC 的 `getInt` 把版本号截断为 `1`，恰好等于当前支持的版本号。
 
 [SaveStore](../../src/cn/edu/whut/sept/zuul/SaveStore.java) 先核对 SQLite 实际字段类型，再按长整数解析和检查范围。重测时超范围版本、值为 1.5 或文本的显示设置都遭到拒绝，随后仍可回退到校门。测试见 [invalidColumnValuesAreRejectedWithoutStateChange](../../test/cn/edu/whut/sept/zuul/SaveStoreTest.java)。
 
@@ -22,6 +22,6 @@
 | 一致性风险 | 批量丢弃若逐件校验，后续冲突可能造成部分成功 | 转移前先检查全部物品。InventoryTest.dropConflictsAreRejectedAtomically 构造冲突 |
 | 写入故障注入 | 使用 SQLite 触发器中断覆盖更新 | SaveStoreTest.failedOverwriteKeepsPreviousSave 验证旧档仍可读取 |
 
-本表只统计一项有明确复现记录的历史故障。设计调整、模拟失败与回归测试不并入故障数。样本不足以推算缺陷密度或平均修复时间。
+有完整复现记录的历史故障只有 D01。上表中的设计调整和人为模拟的写入失败没有计入缺陷数，仅凭这一例也无法估算平均修复时间。
 
-后续通过[缺陷模板](../../.github/ISSUE_TEMPLATE/bug.yml)登记版本、环境、复现步骤和影响。修正后关联提交及回归结果，复现条件仍成立时重新打开。
+[缺陷模板](../../.github/ISSUE_TEMPLATE/bug.yml)用于记录出错版本、运行环境、复现步骤和影响。修复后附上对应的提交和回归结果。

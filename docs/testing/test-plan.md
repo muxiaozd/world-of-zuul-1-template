@@ -30,6 +30,6 @@ java "-Dzuul.db=$db" -jar $jar
 java "-Dzuul.db=$db" -jar $jar --gui
 ~~~
 
-验收分开记录自动化断言、控制台进程和桌面交互。任何一步失败时保留输入、实际结果和版本号，按[缺陷记录](../process/defect-log.md)复现。网络多人游戏不在本轮测试范围内。
+JUnit、命令行和桌面操作的结果分别记录。若有一步与预期不符，记下版本号、输入和实际结果，按[缺陷记录](../process/defect-log.md)中的方法复现。本轮只验证单机版。
 
 [实际测试结果](test-report.md) · [需求追踪](../design/requirements.md)
