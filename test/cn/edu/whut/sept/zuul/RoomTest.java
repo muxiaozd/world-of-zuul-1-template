@@ -8,8 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** 独立验证单向出口映射，不依赖默认校园地图。 */
 class RoomTest {
 
+    /** 仅为起点设置北出口，终点不会自动获得南出口。 */
     @Test
     @DisplayName("Room：出口是单向的，不会自动生成反向出口")
     void exitIsOneWay() {
@@ -23,6 +25,7 @@ class RoomTest {
         assertNull(from.getExit("south"));
     }
 
+    /** 同一方向重新绑定后应到达新目标，房间描述仍列出该方向。 */
     @Test
     @DisplayName("Room：同一方向重复设置出口会覆盖旧目标")
     void settingSameDirectionReplacesExit() {

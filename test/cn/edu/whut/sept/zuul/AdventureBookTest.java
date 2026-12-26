@@ -63,7 +63,9 @@ class AdventureBookTest
         }
     }
 
-    /** 地图、方向按钮和回退使用同一条实际路径。 */
+    /** 地图、方向按钮和回退使用同一条实际路径。
+     * @throws Exception 等待事件分派线程时被中断，或控件操作抛出异常
+     */
     @Test void mapAndButtonsShareHistory() throws Exception
     {
         SwingUtilities.invokeAndWait(() -> {
@@ -79,7 +81,9 @@ class AdventureBookTest
         });
     }
 
-    /** 先验证满载拒绝，再放下物品、进食、重新拾取与全部丢弃。 */
+    /** 先验证满载拒绝，再放下物品、进食、重新拾取与全部丢弃。
+     * @throws Exception 等待事件分派线程时被中断，或控件操作抛出异常
+     */
     @Test void controlsRespectCapacityAndCookie() throws Exception
     {
         SwingUtilities.invokeAndWait(() -> {
@@ -97,7 +101,9 @@ class AdventureBookTest
         });
     }
 
-    /** 校验不同窗口比例下的真实点击区域、资源渲染与大字模式。 */
+    /** 校验不同窗口比例下的真实点击区域、资源渲染与大字模式。
+     * @throws Exception 等待事件分派线程时被中断，或控件操作抛出异常
+     */
     @Test void layoutAtDifferentSizes() throws Exception
     {
         SwingUtilities.invokeAndWait(() -> {

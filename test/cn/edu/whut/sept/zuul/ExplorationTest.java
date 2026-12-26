@@ -10,13 +10,19 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** 验证地面物品、查看操作及基于实际移动顺序的回退。 */
 class ExplorationTest {
 
+    /** 校门的位置提示片段。 */
     private static final String OUTSIDE = "outside the main entrance of the university";
+    /** 阶梯教室的位置提示片段。 */
     private static final String THEATER = "in a lecture theater";
+    /** 实验室的位置提示片段。 */
     private static final String LAB = "in a computing lab";
+    /** 办公室的位置提示片段。 */
     private static final String OFFICE = "in the computing admin office";
 
+    /** 以 1 为最小有效重量，同时验证标识与物品描述的格式限制。 */
     @Test
     @DisplayName("Item：重量必须为正整数，标识为小写单词")
     void itemValidationAndBoundaries() {
@@ -37,6 +43,7 @@ class ExplorationTest {
                 () -> new Item("book", " ", 1));
     }
 
+    /** 物品必须通过房间方法增删，防止调用者绕过标识唯一性检查。 */
     @Test
     @DisplayName("Room：可放多个物品，空房有明确提示且只读视图不可修改")
     void multipleItemsAndEmptyRoom() {
@@ -76,6 +83,7 @@ class ExplorationTest {
         assertNull(room.getItem("laptop"));
     }
 
+    /** 在默认设置下比较移动、查看和回退的输出，避免改变原版移动提示。 */
     @Test
     @DisplayName("LocalGameService：普通移动保留两行房间输出，仅 look 展开物品详情")
     void moveKeepsBriefDescriptionAndLookExpandsItems() {
@@ -101,6 +109,7 @@ class ExplorationTest {
         assertFalse(backResult.contains("book"));
     }
 
+    /** 按初始地图复核固定道具，随机饼干不应挤掉其他物品。 */
     @Test
     @DisplayName("LocalGameService：初始房间物品分布与 look 输出")
     void initialItemsAndLookOutput() {
@@ -127,6 +136,7 @@ class ExplorationTest {
         assertTrue(officeLook.contains("weight 1"));
     }
 
+    /** 探索命令应能从统一的帮助列表中发现。 */
     @Test
     @DisplayName("LocalGameService：help 显示注册表中的 back 和 look")
     void helpShowsBackAndLook() {
@@ -141,6 +151,7 @@ class ExplorationTest {
         assertTrue(help.contains("look"));
     }
 
+    /** 无参操作收到多余参数时，不能先弹出历史再报告参数错误。 */
     @Test
     @DisplayName("LocalGameService：look 和 back 附带参数时被拒绝且不改变状态")
     void lookAndBackRejectArguments() {
@@ -156,6 +167,7 @@ class ExplorationTest {
         assertTrue(service.getCurrentLocationDescription().contains("You are " + OUTSIDE + "."));
     }
 
+    /** 第一次回退应直接返回上次移动的出发房间。 */
     @Test
     @DisplayName("LocalGameService：back 一次返回上一房间")
     void backReturnsOneRoom() {
@@ -168,6 +180,7 @@ class ExplorationTest {
         assertTrue(result.contains("You are " + LAB + "."));
     }
 
+    /** 重复回退最终清空历史，不能把回退本身当作一次新移动。 */
     @Test
     @DisplayName("LocalGameService：连续 back 逐层回退直到栈空")
     void consecutiveBackTracksToStart() {
@@ -184,6 +197,7 @@ class ExplorationTest {
         assertTrue(service.getCurrentLocationDescription().contains("You are " + OUTSIDE + "."));
     }
 
+    /** 新游戏尚未移动时回退，检查位置和提示。 */
     @Test
     @DisplayName("LocalGameService：起点无历史时 back 给出明确提示")
     void backWithoutHistoryAtStart() {
@@ -196,6 +210,7 @@ class ExplorationTest {
         assertFalse(service.getPlayer().hasHistory());
     }
 
+    /** 只有成功的移动才压栈，无效方向和查看操作都不能制造新路径。 */
     @Test
     @DisplayName("LocalGameService：无效移动、look 和错误参数不污染历史")
     void failedCommandsDoNotPolluteHistory() {
@@ -216,6 +231,7 @@ class ExplorationTest {
         assertTrue(service.execute("back").getDisplayText().contains("You are " + OUTSIDE + "."));
     }
 
+    /** 回退后从岔口改道，下一次回退必须沿新路径返回。 */
     @Test
     @DisplayName("LocalGameService：back 后改道并按新路径记录历史")
     void rerouteAfterBackUsesNewPath() {
@@ -231,6 +247,7 @@ class ExplorationTest {
         assertFalse(service.getPlayer().hasHistory());
     }
 
+    /** 同一房间可在历史中出现多次，回退不能按地点去重。 */
     @Test
     @DisplayName("LocalGameService：重访同一房间仍按实际路径回退")
     void revisitingRoomFollowsActualPath() {
@@ -245,6 +262,7 @@ class ExplorationTest {
         assertFalse(service.getPlayer().hasHistory());
     }
 
+    /** 分别移动两局中的玩家，验证回退操作只影响本局的历史。 */
     @Test
     @DisplayName("Player：两个玩家的位置和历史互相隔离")
     void twoPlayersAreIsolated() {
